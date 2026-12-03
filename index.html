@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TripFuture — แบบสอบถามวางแพลนทริปต่างประเทศสำหรับแก๊งเพื่อน</title>
+  <meta name="description" content="TripFuture เว็บวางแพลนทริปต่างประเทศสำหรับกลุ่มเพื่อน สรุปสไตล์ 8 แกนด้วยกราฟแปดเหลี่ยม Interactive, Heatmap 12 เดือน, วิเคราะห์ช่วงงบทับซ้อน THB, จับคู่ประเทศแนะนำ และซิงก์ Google Sheets ได้แบบ Real-time">
+  <meta property="og:title" content="TripFuture — วางแพลนทริปต่างประเทศด้วยกราฟสไตล์ 8 แกน">
+  <meta property="og:description" content="เปรียบเทียบสไตล์การเที่ยว 8 แกน ช่วงเวลาว่าง 12 เดือน งบประมาณ THB และประเทศที่อยากไปของทุกคนในกลุ่ม">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F6B5E'/%3E%3Cpolygon points='32,10 47.5,16.5 54,32 47.5,47.5 32,54 16.5,47.5 10,32 16.5,16.5' fill='none' stroke='%23FFFFFF' stroke-width='3.5'/%3E%3Cpolygon points='32,18 42,26 40,42 22,40 20,24' fill='%23F8F6F1' fill-opacity='0.35' stroke='%23FFFFFF' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#overview" class="brand" aria-label="TripFuture หน้าหลัก">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round">
+            <polygon points="12,2 19,5 22,12 19,19 12,22 5,19 2,12 5,5"></polygon>
+            <polygon points="12,6.5 16.5,10 15.5,16.5 8.5,15.5 7.5,9.5" fill="currentColor" fill-opacity="0.25"></polygon>
+            <circle cx="12" cy="12" r="1.6" fill="currentColor"></circle>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">TripFuture</span>
+          <span class="brand-sub">Group Trip Atlas</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="เมนูหลัก">
+        <a href="#overview" class="nav-link">กราฟ 8 แกน</a>
+        <a href="#analytics" class="nav-link">เวลา &amp; งบประมาณ</a>
+        <a href="#destinations" class="nav-link">ปลายทางแนะนำ</a>
+        <a href="#survey" class="nav-link">กรอกแบบสอบถาม</a>
+        <a href="#sync" class="nav-link">แชร์ &amp; ซิงก์</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="sheets-live-badge" class="sheets-live-badge hidden" title="เชื่อมต่อ Google Sheets แล้ว">
+          <span>●</span> Sheets Live
+        </span>
+        <span class="member-pill tabular" id="topbar-member-count">
+          <span class="member-pill-dot"></span>
+          <span>0 คน</span>
+        </span>
+        <a href="#survey" class="btn btn-primary btn-sm" id="topbar-cta-survey">+ ตอบแบบสอบถาม</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sample Mode Banner -->
+  <div id="sample-banner" class="sample-banner hidden" role="status">
+    <div class="container sample-banner-inner">
+      <div>
+        <strong>โหมดข้อมูลตัวอย่าง (5 คน)</strong> — ลองสลับโหมดกราฟ 8 แกน, กดดู Heatmap 12 เดือน และดูการจับคู่ประเทศได้เลย หรือกดเริ่มกลุ่มใหม่เพื่อเก็บข้อมูลจริงของแก๊งคุณ
+      </div>
+      <div class="sample-banner-actions">
+        <button type="button" class="btn btn-secondary btn-xs" id="btn-start-fresh">เริ่มกลุ่มใหม่ (ล้างตัวอย่าง)</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="btn-dismiss-sample-banner" aria-label="ซ่อนแถบแจ้งเตือน">ซ่อน</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ================================================================
+         SECTION 1: HERO + INTERACTIVE OCTAGON RADAR CHART
+         ================================================================ -->
+    <section id="overview" class="section">
+      <div class="hero-header">
+        <div class="hero-title-group">
+          <span class="section-kicker">Group Travel DNA · 8-Axis Octagon Radar</span>
+          <h1 class="sr-only">TripFuture — วางแพลนทริปต่างประเทศสำหรับแก๊งเพื่อน</h1>
+          <div class="trip-title-row">
+            <label for="trip-title-input" class="sr-only">ชื่อทริปกลุ่ม</label>
+            <input
+              type="text"
+              id="trip-title-input"
+              class="trip-title-input"
+              value="ทริปแก๊งเพื่อน 2026–2027"
+              maxlength="80"
+              aria-label="แก้ไขชื่อทริปกลุ่ม"
+              title="คลิกเพื่อแก้ไขชื่อทริป"
+            >
+          </div>
+          <p class="hero-subtitle">
+            เห็นสไตล์การเที่ยวของทุกคนในภาพเดียว หาจุดร่วม-จุดต่าง ช่วงเดือนที่ว่างตรงกัน ช่วงงบ THB ที่ทับซ้อน และประเทศที่แมตช์กับกลุ่มที่สุด
+          </p>
+        </div>
+
+        <div class="hero-cta-group">
+          <a href="#survey" class="btn btn-primary" id="btn-hero-fill">กรอกของฉัน</a>
+          <button type="button" class="btn btn-secondary" id="btn-hero-merge-chat">รวมโค้ดจากแชท</button>
+          <button type="button" class="btn btn-secondary" id="btn-hero-copy-group">คัดลอกลิงก์กลุ่ม</button>
+        </div>
+      </div>
+
+      <div class="radar-showcase">
+        <!-- Main Interactive Octagon Radar Card -->
+        <article class="card">
+          <div class="card-header">
+            <div class="mode-tabs" role="tablist" aria-label="โหมดกราฟแปดเหลี่ยม">
+              <button type="button" class="mode-tab active" role="tab" aria-selected="true" data-mode="average" id="mode-tab-average">ค่าเฉลี่ยกลุ่ม</button>
+              <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="overlay" id="mode-tab-overlay">ซ้อนทุกคน</button>
+              <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="compare" id="mode-tab-compare">กดเทียบรายคน</button>
+              <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="consensus" id="mode-tab-consensus">จุดร่วม-จุดต่าง</button>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-png" title="บันทึกรูปกราฟความละเอียดสูงพร้อมสรุป">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              บันทึกรูป PNG
+            </button>
+          </div>
+
+          <div class="radar-stage" id="radar-stage">
+            <canvas id="main-radar-canvas" aria-label="กราฟแปดเหลี่ยมสรุปสไตล์การเที่ยว 8 แกน"></canvas>
+            <div id="radar-tooltip" class="radar-tooltip hidden" role="tooltip"></div>
+          </div>
+
+          <div class="radar-subbar" id="radar-subbar">
+            <!-- Dynamically rendered legend / compare controls -->
+          </div>
+        </article>
+
+        <!-- Right Contextual Insights & Member Roster -->
+        <aside class="card">
+          <div class="insights-stack" id="radar-insights-panel">
+            <!-- Dynamically rendered based on radar mode & group analytics -->
+          </div>
+
+          <div class="insight-block" style="margin-top: 16px;">
+            <div class="insight-block-title">
+              <span>สมาชิกในกลุ่ม (<span id="roster-count" class="tabular">0</span>)</span>
+              <div class="btn-row">
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-load-sample">โหลดตัวอย่าง</button>
+                <button type="button" class="btn btn-danger-ghost btn-xs" id="btn-clear-all">ล้างทั้งหมด</button>
+              </div>
+            </div>
+            <div class="roster-list" id="roster-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2: 12-MONTH HEATMAP & THB BUDGET OVERLAP
+         ================================================================ -->
+    <section id="analytics" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Timing &amp; Budget Alignment</span>
+          <h2 class="section-title">ช่วงเวลาที่สะดวก &amp; วิเคราะห์ช่วงงบประมาณ (THB)</h2>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <!-- 12-Month Availability Heatmap -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">12-Month Availability Heatmap</h3>
+              <p class="card-subtitle">คลิกที่แต่ละเดือนเพื่อดูรายชื่อคนที่ว่าง · สีเข้ม = ว่างตรงกันมาก / สะดวกที่สุด</p>
+            </div>
+            <span id="best-month-badge" class="reason-chip vote tabular"></span>
+          </div>
+
+          <div class="heatmap-grid" id="heatmap-grid"></div>
+          <div class="month-detail-box" id="month-detail-box">
+            คลิกที่เดือนใดก็ได้ด้านบนเพื่อดูว่าใครสะดวกบ้าง
+          </div>
+
+          <div class="season-duration-row" id="season-duration-summary"></div>
+        </article>
+
+        <!-- Budget Overlap Range Analyzer -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">ช่วงงบประมาณทริปต่างประเทศ (THB)</h3>
+              <p class="card-subtitle">เปรียบเทียบช่วงงบสบาย–เพดานสูงสุดของทุกคน พร้อมหาช่วงทับซ้อน</p>
+            </div>
+          </div>
+
+          <div class="budget-kpi-row" id="budget-kpi-row"></div>
+
+          <div class="budget-chart-wrap" id="budget-chart-wrap">
+            <div class="budget-axis-ticks" id="budget-axis-ticks"></div>
+            <div class="budget-bars-area" id="budget-bars-area"></div>
+          </div>
+
+          <div class="budget-advice" id="budget-advice"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 3: DESTINATIONS LEADERBOARD & SMART MATCHER
+         ================================================================ -->
+    <section id="destinations" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Destination Intelligence</span>
+          <h2 class="section-title">ปลายทางแนะนำ &amp; ผลโหวตประเทศของกลุ่ม</h2>
+          <p class="section-desc">จับคู่ประเทศอัตโนมัติจากสไตล์ 8 แกน + ช่วงงบ THB ที่ทับซ้อน + เดือนที่ว่างตรงกัน + เสียงโหวตในกลุ่ม</p>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="มุมมองประเทศ">
+          <button type="button" class="mode-tab active" data-dest-tab="recommended" id="dest-tab-recommended">ปลายทางแนะนำ (Smart Match)</button>
+          <button type="button" class="mode-tab" data-dest-tab="voted" id="dest-tab-voted">ผลโหวตในกลุ่ม</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="dest-panel-recommended">
+          <div class="dest-results-grid" id="smart-match-grid"></div>
+        </div>
+        <div id="dest-panel-voted" class="hidden">
+          <div class="vote-board-list" id="vote-board-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 4: INTERACTIVE SURVEY FORM
+         ================================================================ -->
+    <section id="survey" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Individual Input</span>
+          <h2 class="section-title" id="survey-form-heading">กรอกแบบสอบถามสไตล์การเที่ยวของคุณ</h2>
+          <p class="section-desc">ใช้เวลาไม่เกิน 1 นาที ปรับคะแนน 8 แกนแล้วดูรูปทรงกราฟแปดเหลี่ยมของคุณแบบสดๆ</p>
+        </div>
+        <div id="editing-indicator" class="hidden">
+          <span class="reason-chip gem">กำลังแก้ไขข้อมูลของ <strong id="editing-name-label"></strong></span>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-cancel-edit">ยกเลิกการแก้ไข</button>
+        </div>
+      </div>
+
+      <div class="survey-layout">
+        <form id="survey-form" class="card" novalidate>
+          <!-- Part 1: Profile & Extra Traits -->
+          <div class="form-block">
+            <div class="form-block-head">
+              <h3 class="form-block-title"><span class="form-step-num">1</span> ข้อมูลผู้ตอบ &amp; ลักษณะการเที่ยวเสริม</h3>
+            </div>
+
+            <div class="field-row">
+              <div>
+                <label class="field-label" for="input-name">ชื่อเล่นของคุณ *</label>
+                <input type="text" id="input-name" class="input" placeholder="เช่น มีน, พีท, แพรว..." maxlength="40" required>
+              </div>
+              <div>
+                <span class="field-label">สีประจำตัวบนกราฟ</span>
+                <div class="color-picker" id="color-picker" role="radiogroup" aria-label="เลือกสีประจำตัว"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <span class="field-label">จังหวะทริปที่ชอบ (Trip Pace)</span>
+              <div class="choice-grid" id="trait-pace-picker"></div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <span class="field-label">รูปแบบการเดินทางที่ถนัด (Transport)</span>
+              <div class="choice-grid cols-4" id="trait-transport-picker"></div>
+            </div>
+
+            <div>
+              <span class="field-label">สไตล์ที่พัก (Accommodation)</span>
+              <div class="choice-grid" id="trait-stay-picker"></div>
+            </div>
+          </div>
+
+          <!-- Part 2: 8-Axis Ratings (1–5) -->
+          <div class="form-block">
+            <div class="form-block-head">
+              <h3 class="form-block-title"><span class="form-step-num">2</span> ให้คะแนนความชอบ 8 แกน (1 = เฉยๆ · 5 = ต้องมี!)</h3>
+            </div>
+
+            <div class="preset-strip" id="style-presets-bar">
+              <span class="field-hint">ตั้งต้นด่วน:</span>
+            </div>
+
+            <div class="axis-rating-list" id="axis-rating-list"></div>
+          </div>
+
+          <!-- Part 3: Destinations Picker -->
+          <div class="form-block">
+            <div class="form-block-head">
+              <h3 class="form-block-title"><span class="form-step-num">3</span> ประเทศที่อยากไป (เลือกได้หลายประเทศ · กด ★ เพื่อติดดาว Top 3)</h3>
+            </div>
+
+            <div class="dest-toolbar">
+              <div class="dest-search-wrap">
+                <label for="dest-search" class="sr-only">ค้นหาประเทศ</label>
+                <input type="search" id="dest-search" class="input" placeholder="ค้นหาชื่อประเทศ ไทย/อังกฤษ หรือคีย์เวิร์ด เช่น จอร์เจีย, อิตาลี, คาซัคสถาน, ญี่ปุ่น, หิมะ...">
+              </div>
+            </div>
+
+            <div class="region-pills" id="region-pills" role="group" aria-label="กรองตามภูมิภาค"></div>
+
+            <div class="selected-dest-tray" id="selected-dest-tray" aria-live="polite">
+              <span class="field-hint">ยังไม่ได้เลือกประเทศ — คลิกเลือกด้านล่างได้เลย</span>
+            </div>
+
+            <div class="dest-picker-grid" id="dest-picker-grid"></div>
+
+            <div class="custom-country-row">
+              <label for="custom-country-input" class="sr-only">เพิ่มประเทศหรือเมืองที่ไม่มีในรายการ</label>
+              <input type="text" id="custom-country-input" class="input" placeholder="ไม่มีในรายการ? พิมพ์เพิ่มประเทศ/เมืองเอง เช่น สโลวีเนีย, ไทเป, ภูเขาไฟฟูจิ..." maxlength="50">
+              <button type="button" class="btn btn-secondary" id="btn-add-custom-country">+ เพิ่มประเทศเอง</button>
+            </div>
+          </div>
+
+          <!-- Part 4: Availability, Seasons, Duration & Budget -->
+          <div class="form-block">
+            <div class="form-block-head">
+              <h3 class="form-block-title"><span class="form-step-num">4</span> ช่วงเวลาที่สะดวก &amp; งบประมาณทริป (THB)</h3>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <span class="field-label">
+                เดือนที่สะดวกเดินทาง
+                <span class="field-hint">(คลิก 1 ครั้ง = สะดวก ✓ · คลิกครั้งที่ 2 = สะดวกมาก ★ · คลิกครั้งที่ 3 = ยกเลิก)</span>
+              </span>
+              <div class="month-picker-grid" id="month-picker-grid"></div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <span class="field-label">ฤดูกาลที่อยากไป <span class="field-hint">(เลือกได้มากกว่า 1)</span></span>
+              <div class="choice-grid cols-5" id="season-picker"></div>
+            </div>
+
+            <div style="margin-bottom: 18px;">
+              <span class="field-label">จำนวนวันทริปที่กำลังดี</span>
+              <div class="choice-grid cols-5" id="duration-picker"></div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <span class="field-label">งบประมาณรวมต่อคน (THB — ตั๋ว ที่พัก อาหาร เดินทาง)</span>
+              <div class="preset-strip" id="budget-presets-bar">
+                <span class="field-hint">เลือกช่วงงบด่วน:</span>
+              </div>
+
+              <div class="budget-sliders-grid">
+                <div class="budget-slider-box">
+                  <div class="budget-slider-head">
+                    <label for="budget-min-slider" class="field-label" style="margin:0;">งบสบายๆ เริ่มต้น</label>
+                    <span id="budget-min-display" class="budget-amount-display">฿35,000</span>
+                  </div>
+                  <input type="range" id="budget-min-slider" class="range-slider" min="10000" max="200000" step="5000" value="35000">
+                </div>
+
+                <div class="budget-slider-box">
+                  <div class="budget-slider-head">
+                    <label for="budget-max-slider" class="field-label" style="margin:0;">เพดานสูงสุดที่ไหว</label>
+                    <span id="budget-max-display" class="budget-amount-display">฿65,000</span>
+                  </div>
+                  <input type="range" id="budget-max-slider" class="range-slider" min="15000" max="250000" step="5000" value="65000">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="survey-notes">ข้อจำกัด หรือสิ่งที่อยากบอกกลุ่ม <span class="field-hint">(ไม่บังคับ)</span></label>
+              <textarea id="survey-notes" class="textarea" placeholder="เช่น ขับรถใบขับขี่สากลได้, ไม่ทานเนื้อวัว, อยากได้วันฟรีเดย์ช้อปปิ้ง, ลางานยาวสุดได้ 7 วัน..." maxlength="300"></textarea>
+            </div>
+          </div>
+
+          <div class="survey-submit-bar">
+            <button type="button" class="btn btn-ghost" id="btn-reset-form">รีเซ็ตฟอร์ม</button>
+            <div class="survey-submit-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="btn-save-response">บันทึกเข้ากลุ่ม</button>
+              <button type="button" class="btn btn-accent btn-lg" id="btn-save-and-share">บันทึก &amp; สร้างโค้ดส่งแชท</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Sticky Live Personal Mini-Radar Preview -->
+        <aside class="survey-sticky-preview">
+          <div class="card card-compact">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div>
+                <h3 class="card-title" style="font-size: 15.5px;">พรีวิวกราฟของคุณ</h3>
+                <p class="card-subtitle" id="mini-preview-name">ปรับคะแนน 8 แกนแล้วดูรูปทรงสดๆ</p>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:center;">
+              <canvas id="mini-radar-canvas" width="256" height="256" aria-label="พรีวิวกราฟแปดเหลี่ยมส่วนตัว"></canvas>
+            </div>
+
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 13px; display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--ink-muted);">งบที่ตั้งไว้</span>
+                <strong id="mini-preview-budget" class="tabular">฿35,000 – ฿65,000</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--ink-muted);">ประเทศที่เลือก</span>
+                <strong id="mini-preview-countries" class="tabular">0 ประเทศ</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--ink-muted);">เดือนที่สะดวก</span>
+                <strong id="mini-preview-months" class="tabular">0 เดือน</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 5: SHARE, CHAT MERGE, JSON/CSV & GOOGLE SHEETS SYNC
+         ================================================================ -->
+    <section id="sync" class="section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Collaborate &amp; Export</span>
+          <h2 class="section-title">แชร์ลิงก์ · รวมโค้ดจากแชท · JSON/CSV · Google Sheets Real-time</h2>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="collab-tabs" role="tablist" aria-label="แท็บการแชร์และซิงก์ข้อมูล">
+          <button type="button" class="collab-tab active" role="tab" aria-selected="true" data-collab-tab="share" id="collab-tab-share">แชร์ลิงก์ &amp; รวมโค้ดจากแชท</button>
+          <button type="button" class="collab-tab" role="tab" aria-selected="false" data-collab-tab="files" id="collab-tab-files">Import / Export JSON &amp; CSV</button>
+          <button type="button" class="collab-tab" role="tab" aria-selected="false" data-collab-tab="sheets" id="collab-tab-sheets">Google Sheets Real-time (Code.gs)</button>
+        </div>
+
+        <!-- Tab 1: Share Link & Chat Code Merge -->
+        <div id="collab-panel-share">
+          <div class="collab-grid">
+            <div class="collab-box">
+              <h3 class="collab-box-title">ส่งข้อมูลให้เพื่อน / แชร์ลิงก์สรุปกลุ่ม</h3>
+              <p class="collab-box-desc">เลือกชื่อสมาชิกเพื่อคัดลอกโค้ด <code>TF1:...</code> ส่งในแชท LINE หรือแชร์ลิงก์สรุปทั้งกลุ่มทีเดียว</p>
+
+              <div>
+                <label class="field-label" for="share-member-select">เลือกสมาชิกเพื่อสร้างโค้ด/ลิงก์ส่วนตัว</label>
+                <select id="share-member-select" class="select"></select>
+              </div>
+
+              <div class="code-output" id="share-code-output">ยังไม่มีข้อมูลสมาชิก</div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-copy-member-code">คัดลอกโค้ดแชท (TF1)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-member-link">คัดลอกลิงก์ส่วนตัว</button>
+              </div>
+
+              <div style="border-top:1px solid var(--border-subtle); padding-top:12px; margin-top:4px;">
+                <p class="collab-box-desc" style="margin-bottom:8px;"><strong>แชร์ทั้งกลุ่ม (Snapshot URL):</strong> รวมข้อมูลสมาชิกทุกคนไว้ในลิงก์เดียว ไม่ต้องใช้เซิร์ฟเวอร์</p>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-group-url">คัดลอกลิงก์สรุปทั้งกลุ่ม (#g=...)</button>
+              </div>
+            </div>
+
+            <div class="collab-box">
+              <h3 class="collab-box-title">รวมโค้ดจากแชททีเดียวหลายคน</h3>
+              <p class="collab-box-desc">ก๊อปข้อความจากแชท LINE / Messenger ที่มีโค้ด <code>TF1:...</code> หรือลิงก์ <code>#r=...</code> ของเพื่อนหลายคนมาวางทีเดียวได้เลย ระบบจะดึงและรวมให้อัตโนมัติ</p>
+
+              <label for="chat-merge-input" class="sr-only">วางข้อความแชทที่มีโค้ดเพื่อน</label>
+              <textarea id="chat-merge-input" class="textarea" rows="5" placeholder="วางข้อความจากแชทที่มีโค้ด TF1:... หรือลิงก์ TripFuture หลายคนพร้อมกันได้เลย..."></textarea>
+
+              <div id="chat-merge-preview" class="status-banner ok hidden"></div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-parse-merge-chat">ดึงโค้ดและรวมเข้ากลุ่ม</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-chat-box">ล้างช่องวาง</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Import / Export JSON & CSV (UTF-8 BOM) -->
+        <div id="collab-panel-files" class="hidden">
+          <div class="collab-grid">
+            <div class="collab-box">
+              <h3 class="collab-box-title">ส่งออกข้อมูล (Export)</h3>
+              <p class="collab-box-desc">ไฟล์ CSV แนบ <strong>UTF-8 BOM</strong> อัตโนมัติ เปิดภาษาไทยใน Microsoft Excel ได้ทันทีไม่เพี้ยน</p>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-export-csv">ดาวน์โหลด CSV (Excel ภาษาไทย)</button>
+                <button type="button" class="btn btn-secondary" id="btn-export-json">ดาวน์โหลด JSON (Backup)</button>
+              </div>
+            </div>
+
+            <div class="collab-box">
+              <h3 class="collab-box-title">นำเข้าข้อมูล (Import JSON / CSV)</h3>
+              <p class="collab-box-desc">อัปโหลดไฟล์ <code>.json</code> หรือ <code>.csv</code> ที่ส่งออกจาก TripFuture เพื่อรวมหรือกู้คืนข้อมูล</p>
+
+              <div class="btn-row">
+                <label class="toggle-inline">
+                  <input type="radio" name="import-mode" value="merge" checked> รวมเข้ากับข้อมูลเดิม (Merge)
+                </label>
+                <label class="toggle-inline">
+                  <input type="radio" name="import-mode" value="replace"> แทนที่ข้อมูลทั้งหมด
+                </label>
+              </div>
+
+              <div class="file-drop-zone" id="file-drop-zone">
+                <input type="file" id="file-import-input" accept=".json,.csv,application/json,text/csv" class="hidden">
+                <p style="font-weight:600; margin-bottom:8px;">ลากไฟล์มาวางที่นี่ หรือเลือกไฟล์ .json / .csv</p>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-trigger-file-import">เลือกไฟล์จากเครื่อง</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Google Sheets Real-Time Sync + Code.gs -->
+        <div id="collab-panel-sheets" class="hidden">
+          <div class="collab-grid">
+            <div class="collab-box">
+              <h3 class="collab-box-title">เชื่อมต่อ Google Sheets แบบ Real-time</h3>
+              <p class="collab-box-desc">วาง Web App URL จาก Google Apps Script เพื่อเก็บข้อมูลกลุ่มบน Google Sheets ร่วมกันแบบสดๆ</p>
+
+              <div>
+                <label class="field-label" for="sheets-url-input">Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+                <input type="url" id="sheets-url-input" class="input" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+              </div>
+
+              <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+                <div style="flex:1; min-width:170px;">
+                  <label class="field-label" for="sheets-trip-id-input">รหัสห้องทริป (Trip Room ID)</label>
+                  <input type="text" id="sheets-trip-id-input" class="input" value="default" placeholder="เช่น japan-oct-2026" maxlength="40">
+                </div>
+                <label class="toggle-inline" style="padding-bottom: 10px;">
+                  <input type="checkbox" id="sheets-autosync-toggle" checked> ซิงก์อัตโนมัติตอนกดบันทึก
+                </label>
+              </div>
+
+              <div id="sheets-status-banner" class="status-banner ok hidden"></div>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-sheets-connect">ทดสอบ &amp; บันทึกการเชื่อมต่อ</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sheets-pull">ดึงข้อมูลล่าสุด (Pull)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-sheets-push-all">ส่งทุกคนขึ้น Sheet (Push)</button>
+              </div>
+
+              <div class="btn-row" style="padding-top:8px; border-top:1px solid var(--border-subtle);">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-copy-room-invite">คัดลอกลิงก์ชวนเพื่อนเข้าห้อง Sheets</button>
+                <button type="button" class="btn btn-danger-ghost btn-xs" id="btn-sheets-disconnect">ยกเลิกการเชื่อมต่อ</button>
+              </div>
+            </div>
+
+            <div class="collab-box">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <h3 class="collab-box-title">สคริปต์ Google Apps Script (Code.gs)</h3>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-secondary btn-xs" id="btn-copy-code-gs">คัดลอก Code.gs</button>
+                  <button type="button" class="btn btn-secondary btn-xs" id="btn-download-code-gs">ดาวน์โหลด Code.gs</button>
+                </div>
+              </div>
+
+              <ol class="steps-list">
+                <li>เปิด Google Sheets สร้างไฟล์ใหม่ แล้วไปที่ <strong>ส่วนขยาย (Extensions) → Apps Script</strong></li>
+                <li>วางโค้ด <code>Code.gs</code> ด้านล่างแทนที่ทั้งหมดแล้วกดบันทึก</li>
+                <li>กด <strong>Deploy → New deployment → Web app</strong> (Execute as: <strong>Me</strong>, Who has access: <strong>Anyone</strong>)</li>
+                <li>นำ URL ที่ได้ (ลงท้ายด้วย <code>/exec</code>) มาวางทางซ้าย แล้วส่ง "ลิงก์ชวนเพื่อนเข้าห้อง Sheets" ให้แก๊งได้เลย!</li>
+              </ol>
+
+              <pre class="apps-script-pre" id="apps-script-code-view"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>TripFuture</strong> — Static Group Trip Survey (Zero-build HTML/CSS/JS) · ทำงานบนเบราว์เซอร์ 100% ข้อมูลเก็บไว้ในเครื่องคุณเองหรือ Google Sheet ของคุณ
+      </div>
+      <div>
+        รองรับกราฟแปดเหลี่ยม PNG · 48+ ประเทศ · UTF-8 BOM CSV · Real-time Apps Script
+      </div>
+    </div>
+  </footer>
+
+  <!-- Post-Submit Share Modal -->
+  <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="share-modal-title" class="card-title">บันทึกเรียบร้อย! ส่งให้เพื่อนในแชทได้เลย</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-share-modal" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <p class="card-subtitle" id="share-modal-desc" style="margin-bottom: 12px;">
+        ก๊อปโค้ดหรือลิงก์ด้านล่างส่งลงแชทกลุ่ม LINE / Messenger เพื่อให้หัวหน้าทริปรวมกราฟได้เลย
+      </p>
+      <div class="code-output" id="modal-share-code" style="margin-bottom: 12px;"></div>
+      <div class="btn-row" style="margin-bottom: 14px;">
+        <button type="button" class="btn btn-primary" id="btn-modal-copy-code">คัดลอกโค้ด (TF1)</button>
+        <button type="button" class="btn btn-secondary" id="btn-modal-copy-link">คัดลอกลิงก์ส่วนตัว</button>
+        <button type="button" class="btn btn-secondary" id="btn-modal-copy-line">คัดลอกข้อความพร้อมส่ง LINE</button>
+      </div>
+      <div style="text-align:right;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-modal-done">ดูผลกราฟกลุ่มด้านบน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incoming Shared URL Import Modal -->
+  <div id="incoming-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="incoming-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="incoming-modal-title" class="card-title">พบข้อมูลทริปที่ถูกแชร์มา</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-incoming-modal" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <p id="incoming-modal-body" style="font-size:14px; color:var(--ink-secondary); margin-bottom:16px;"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-incoming-merge">รวมเข้ากับกลุ่มปัจจุบัน</button>
+        <button type="button" class="btn btn-secondary" id="btn-incoming-replace">เปิดแทนที่ทั้งหมด</button>
+        <button type="button" class="btn btn-ghost" id="btn-incoming-cancel">ข้ามไปก่อน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Zero-build Modular Scripts -->
+  <script defer src="js/data.js"></script>
+  <script defer src="js/analytics.js"></script>
+  <script defer src="js/radar.js"></script>
+  <script defer src="js/sync.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
